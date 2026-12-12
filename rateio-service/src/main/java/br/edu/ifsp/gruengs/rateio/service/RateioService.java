@@ -1,6 +1,5 @@
 package br.edu.ifsp.gruengs.rateio.service;
 
-import br.edu.ifsp.gruengs.rateio.api.RateioPort;
 import br.edu.ifsp.gruengs.rateio.dto.CalcularRateioRequestDTO;
 import br.edu.ifsp.gruengs.rateio.dto.EstornoViagemResponseDTO;
 import br.edu.ifsp.gruengs.rateio.dto.RateioResponseDTO;
@@ -15,7 +14,7 @@ import java.math.RoundingMode;
 import java.util.List;
 
 @Service
-public class RateioService implements RateioPort {
+public class RateioService {
 
     private final RateioRepository rateioRepository;
 
@@ -23,7 +22,6 @@ public class RateioService implements RateioPort {
         this.rateioRepository = rateioRepository;
     }
 
-    @Override
     @Transactional
     public RateioResponseDTO calcularRateio(CalcularRateioRequestDTO request) {
         Rateio rateio = Rateio.criar(
@@ -37,7 +35,6 @@ public class RateioService implements RateioPort {
         return toResponse(salvo);
     }
 
-    @Override
     @Transactional(readOnly = true)
     public List<RateioResponseDTO> listarPorViagem(Long viagemId) {
         return rateioRepository.findByViagemId(viagemId).stream()
@@ -45,7 +42,6 @@ public class RateioService implements RateioPort {
                 .toList();
     }
 
-    @Override
     @Transactional
     public RateioResponseDTO confirmarPagamento(Long rateioId) {
         Rateio rateio = rateioRepository.findById(rateioId)
@@ -55,7 +51,6 @@ public class RateioService implements RateioPort {
         return toResponse(atualizado);
     }
 
-    @Override
     @Transactional
     public EstornoViagemResponseDTO estornarPorViagem(Long viagemId) {
         List<Rateio> rateios = rateioRepository.findByViagemId(viagemId);

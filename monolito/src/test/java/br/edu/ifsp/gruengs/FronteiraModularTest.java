@@ -13,8 +13,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FronteiraModularTest {
 
     @Test
-    void caronasNaoDeveImportarInternosDeRateioNemUsarManyToOneEntreModulos() throws IOException {
+    void caronasNaoDeveImportarAclOuInternosDeRateioEMonolitoNaoDeveTerInternosExtraidos() throws IOException {
         Path caronasRoot = Path.of("src/main/java/br/edu/ifsp/gruengs/caronas");
+        Path rateioRoot = Path.of("src/main/java/br/edu/ifsp/gruengs/rateio");
         Path mainRoot = Path.of("src/main/java/br/edu/ifsp/gruengs");
 
         List<Path> arquivosCaronas;
@@ -27,7 +28,8 @@ class FronteiraModularTest {
         for (Path arquivo : arquivosCaronas) {
             String conteudo = Files.readString(arquivo);
             assertThat(conteudo)
-                    .as("Arquivo %s não pode importar internos de rateio", arquivo)
+                    .as("Arquivo %s não pode importar ACL ou internos de rateio", arquivo)
+                    .doesNotContain("br.edu.ifsp.gruengs.rateio.acl")
                     .doesNotContain("br.edu.ifsp.gruengs.rateio.model")
                     .doesNotContain("br.edu.ifsp.gruengs.rateio.repository")
                     .doesNotContain("br.edu.ifsp.gruengs.rateio.service")
@@ -39,8 +41,14 @@ class FronteiraModularTest {
             }
         }
         assertThat(usaRateioPort)
-                .as("O módulo caronas deve se comunicar com rateio via RateioPort")
+                .as("O módulo caronas deve se comunicar com rateio exclusivamente via RateioPort")
                 .isTrue();
+
+        assertThat(Files.exists(rateioRoot.resolve("model"))).isFalse();
+        assertThat(Files.exists(rateioRoot.resolve("repository"))).isFalse();
+        assertThat(Files.exists(rateioRoot.resolve("service"))).isFalse();
+        assertThat(Files.exists(rateioRoot.resolve("controller"))).isFalse();
+        assertThat(Files.exists(rateioRoot.resolve("acl"))).isTrue();
 
         List<Path> todosArquivosMain;
         try (Stream<Path> walk = Files.walk(mainRoot)) {

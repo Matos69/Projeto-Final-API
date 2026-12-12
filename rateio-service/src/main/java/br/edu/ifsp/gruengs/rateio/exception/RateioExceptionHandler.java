@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 
-@RestControllerAdvice(basePackages = "br.edu.ifsp.gruengs.rateio")
+@RestControllerAdvice
 public class RateioExceptionHandler {
 
     @ExceptionHandler(RateioNotFoundException.class)

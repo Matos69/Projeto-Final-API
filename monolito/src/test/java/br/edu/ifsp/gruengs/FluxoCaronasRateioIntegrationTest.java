@@ -1,17 +1,25 @@
 package br.edu.ifsp.gruengs;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import br.edu.ifsp.gruengs.rateio.api.RateioPort;
+import br.edu.ifsp.gruengs.rateio.dto.CalcularRateioRequestDTO;
+import br.edu.ifsp.gruengs.rateio.dto.EstornoViagemResponseDTO;
+import br.edu.ifsp.gruengs.rateio.dto.RateioResponseDTO;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -25,11 +33,30 @@ class FluxoCaronasRateioIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+    @MockitoBean
+    private RateioPort rateioPort;
 
     @Test
-    void deveExecutarFluxoCompletoReservaConfirmacaoPagamentoECancelamentoViagem10() throws Exception {
+    void deveCriarReservaECancelarViagemChamandoRateioPort() throws Exception {
+        LocalDateTime agora = LocalDateTime.now();
+        RateioResponseDTO rateioPendente = new RateioResponseDTO(
+                1L, 10L, 1L, 2L,
+                new BigDecimal("30.00"), 3, new BigDecimal("10.00"),
+                "PENDENTE", agora, agora
+        );
+        RateioResponseDTO rateioEstornado = new RateioResponseDTO(
+                1L, 10L, 1L, 2L,
+                new BigDecimal("30.00"), 3, new BigDecimal("10.00"),
+                "ESTORNADO", agora, agora
+        );
+
+        when(rateioPort.calcularRateio(any(CalcularRateioRequestDTO.class)))
+                .thenReturn(rateioPendente);
+        when(rateioPort.estornarPorViagem(10L))
+                .thenReturn(new EstornoViagemResponseDTO(
+                        10L, 1, new BigDecimal("10.00"), "ESTORNADO", List.of(rateioEstornado)
+                ));
+
         String reservaPayload = """
                 {
                   "viagemId": 10,
@@ -40,7 +67,7 @@ class FluxoCaronasRateioIntegrationTest {
                 }
                 """;
 
-        MvcResult reservaResult = mockMvc.perform(post("/api/caronas/reservas")
+        mockMvc.perform(post("/api/caronas/reservas")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(reservaPayload))
                 .andExpect(status().isCreated())
@@ -48,21 +75,7 @@ class FluxoCaronasRateioIntegrationTest {
                 .andExpect(jsonPath("$.passageiroId").value(2))
                 .andExpect(jsonPath("$.status").value("CONFIRMADA"))
                 .andExpect(jsonPath("$.rateio.valorCota").value(10.00))
-                .andExpect(jsonPath("$.rateio.status").value("PENDENTE"))
-                .andReturn();
-
-        JsonNode reservaJson = objectMapper.readTree(reservaResult.getResponse().getContentAsString());
-        long rateioId = reservaJson.get("rateio").get("id").asLong();
-        assertThat(rateioId).isPositive();
-
-        mockMvc.perform(get("/api/rateios/viagem/10"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(rateioId))
-                .andExpect(jsonPath("$[0].status").value("PENDENTE"));
-
-        mockMvc.perform(post("/api/rateios/{rateioId}/confirmar-pagamento", rateioId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("PAGO"));
+                .andExpect(jsonPath("$.rateio.status").value("PENDENTE"));
 
         mockMvc.perform(post("/api/caronas/viagens/10/cancelar")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -75,34 +88,18 @@ class FluxoCaronasRateioIntegrationTest {
                 .andExpect(jsonPath("$.estorno.valorTotalEstornado").value(10.00))
                 .andExpect(jsonPath("$.estorno.status").value("ESTORNADO"));
 
-        mockMvc.perform(get("/api/rateios/viagem/10"))
+        mockMvc.perform(get("/api/caronas/viagens/10/reservas"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].status").value("ESTORNADO"));
+                .andExpect(jsonPath("$[0].status").value("CANCELADA"));
+
+        verify(rateioPort).calcularRateio(any(CalcularRateioRequestDTO.class));
+        verify(rateioPort).estornarPorViagem(10L);
     }
 
     @Test
-    void deveExecutarEndpointsDiretosDeRateioECombosDummy() throws Exception {
-        String rateioPayload = """
-                {
-                  "viagemId": 20,
-                  "passageiroId": 5,
-                  "custoTotalViagem": 25.00,
-                  "totalParticipantes": 2
-                }
-                """;
-
-        mockMvc.perform(post("/api/rateios/calcular")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(rateioPayload))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.valorCota").value(12.50))
-                .andExpect(jsonPath("$.status").value("PENDENTE"));
-
-        mockMvc.perform(post("/api/rateios/viagem/20/estorno"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.quantidadeEstornada").value(1))
-                .andExpect(jsonPath("$.valorTotalEstornado").value(12.50))
-                .andExpect(jsonPath("$.status").value("ESTORNADO"));
+    void naoDeveExporEndpointsDeRateioNoMonolitoEDeveManterEndpointsDummy() throws Exception {
+        mockMvc.perform(get("/api/rateios/viagem/10"))
+                .andExpect(status().isNotFound());
 
         mockMvc.perform(get("/api/identidade/perfil/1"))
                 .andExpect(status().isOk())

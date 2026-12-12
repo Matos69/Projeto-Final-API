@@ -1,10 +1,12 @@
 package br.edu.ifsp.gruengs.rateio.controller;
 
-import br.edu.ifsp.gruengs.rateio.api.RateioPort;
 import br.edu.ifsp.gruengs.rateio.dto.CalcularRateioRequestDTO;
 import br.edu.ifsp.gruengs.rateio.dto.EstornoViagemResponseDTO;
 import br.edu.ifsp.gruengs.rateio.dto.RateioResponseDTO;
+import br.edu.ifsp.gruengs.rateio.service.RateioService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,30 +22,37 @@ import java.util.List;
 @RequestMapping("/api/rateios")
 public class RateioController {
 
-    private final RateioPort rateioPort;
+    private static final Logger log = LoggerFactory.getLogger(RateioController.class);
 
-    public RateioController(RateioPort rateioPort) {
-        this.rateioPort = rateioPort;
+    private final RateioService rateioService;
+
+    public RateioController(RateioService rateioService) {
+        this.rateioService = rateioService;
     }
 
     @PostMapping("/calcular")
     public ResponseEntity<RateioResponseDTO> calcular(@Valid @RequestBody CalcularRateioRequestDTO request) {
-        RateioResponseDTO response = rateioPort.calcularRateio(request);
+        log.info("[rateio-service] POST /api/rateios/calcular viagemId={} reservaId={} passageiroId={}",
+                request.viagemId(), request.reservaId(), request.passageiroId());
+        RateioResponseDTO response = rateioService.calcularRateio(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/viagem/{viagemId}")
     public ResponseEntity<List<RateioResponseDTO>> listarPorViagem(@PathVariable Long viagemId) {
-        return ResponseEntity.ok(rateioPort.listarPorViagem(viagemId));
+        log.info("[rateio-service] GET /api/rateios/viagem/{}", viagemId);
+        return ResponseEntity.ok(rateioService.listarPorViagem(viagemId));
     }
 
     @PostMapping("/{rateioId}/confirmar-pagamento")
     public ResponseEntity<RateioResponseDTO> confirmarPagamento(@PathVariable Long rateioId) {
-        return ResponseEntity.ok(rateioPort.confirmarPagamento(rateioId));
+        log.info("[rateio-service] POST /api/rateios/{}/confirmar-pagamento", rateioId);
+        return ResponseEntity.ok(rateioService.confirmarPagamento(rateioId));
     }
 
     @PostMapping("/viagem/{viagemId}/estorno")
     public ResponseEntity<EstornoViagemResponseDTO> estornarPorViagem(@PathVariable Long viagemId) {
-        return ResponseEntity.ok(rateioPort.estornarPorViagem(viagemId));
+        log.info("[rateio-service] POST /api/rateios/viagem/{}/estorno", viagemId);
+        return ResponseEntity.ok(rateioService.estornarPorViagem(viagemId));
     }
 }
