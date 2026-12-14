@@ -18,6 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * Borda REST do Core Domain {@code caronas}.
+ * Recebe e devolve exclusivamente DTOs imutáveis validados ({@code @Valid}), sem expor entidades JPA.
+ */
 @RestController
 @RequestMapping("/api/caronas")
 public class CaronaController {
@@ -28,12 +32,14 @@ public class CaronaController {
         this.caronaService = caronaService;
     }
 
+    /** Cria uma reserva e aciona o cálculo do rateio via {@code RateioPort}, retornando HTTP 201. */
     @PostMapping("/reservas")
     public ResponseEntity<ReservaResponseDTO> criarReserva(@Valid @RequestBody CriarReservaRequestDTO request) {
         ReservaResponseDTO response = caronaService.criarReserva(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    /** Cancela as reservas da viagem informada e solicita o estorno financeiro, retornando HTTP 200. */
     @PostMapping("/viagens/{viagemId}/cancelar")
     public ResponseEntity<CancelamentoViagemResponseDTO> cancelarViagem(
             @PathVariable Long viagemId,
@@ -43,6 +49,7 @@ public class CaronaController {
         return ResponseEntity.ok(caronaService.cancelarViagem(viagemId, motivo));
     }
 
+    /** Consulta as reservas da viagem no H2 do monólito (útil para auditoria e verificação de rollback). */
     @GetMapping("/viagens/{viagemId}/reservas")
     public ResponseEntity<List<ReservaResumoDTO>> listarReservasPorViagem(@PathVariable Long viagemId) {
         return ResponseEntity.ok(caronaService.listarReservasPorViagem(viagemId));

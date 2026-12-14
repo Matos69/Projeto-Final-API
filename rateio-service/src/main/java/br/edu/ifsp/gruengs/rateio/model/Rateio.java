@@ -14,6 +14,12 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 
+/**
+ * Entidade de domínio rico do contexto {@code rateio} (DDD Tático).
+ * <p>
+ * Encapsula cálculo proporcional com {@link BigDecimal} ({@link RoundingMode#HALF_UP}),
+ * máquina de estados ({@code PENDENTE -> PAGO -> ESTORNADO}) e usa apenas IDs escalares externos.
+ */
 @Entity
 @Table(name = "rateios")
 public class Rateio {
@@ -50,6 +56,7 @@ public class Rateio {
     @Column(name = "atualizado_em", nullable = false)
     private LocalDateTime atualizadoEm;
 
+    /** Construtor exigido pelo JPA/Hibernate; use o método fábrica {@link #criar}. */
     protected Rateio() {
     }
 
@@ -74,6 +81,10 @@ public class Rateio {
         this.atualizadoEm = agora;
     }
 
+    /**
+     * Fábrica de domínio: valida invariantes de entrada e calcula a cota proporcional em reais
+     * (escala 2 com {@link RoundingMode#HALF_UP}), iniciando o ciclo em {@link StatusRateio#PENDENTE}.
+     */
     public static Rateio criar(
             Long viagemId,
             Long reservaId,
@@ -107,6 +118,7 @@ public class Rateio {
         );
     }
 
+    /** Transita de {@code PENDENTE} para {@code PAGO}, protegendo contra dupla confirmação ou pagamento após estorno. */
     public void confirmarPagamento() {
         if (this.status == StatusRateio.ESTORNADO) {
             throw new RateioBusinessException("Não é possível confirmar pagamento de um rateio estornado.");
@@ -118,6 +130,7 @@ public class Rateio {
         this.atualizadoEm = LocalDateTime.now();
     }
 
+    /** Estorna o rateio de forma idempotente; retorna {@code false} se já estiver {@code ESTORNADO}. */
     public boolean estornar() {
         if (this.status == StatusRateio.ESTORNADO) {
             return false;

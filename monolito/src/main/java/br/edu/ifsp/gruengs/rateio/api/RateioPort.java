@@ -7,8 +7,11 @@ import br.edu.ifsp.gruengs.rateio.dto.RateioResponseDTO;
 import java.util.List;
 
 /**
- * Porta pública do Bounded Context {@code rateio}.
- * Único ponto de entrada permitido para outros módulos do monólito (ex.: {@code caronas}).
+ * Porta pública (contrato) do Bounded Context {@code rateio} dentro do monólito.
+ * <p>
+ * Único ponto de entrada permitido para outros módulos (ex.: {@code caronas}). Essa abstração
+ * desacopla o código de negócio da tecnologia de transporte: chamada local em memória (Fase 4)
+ * ou cliente HTTP com Camada Anticorrupção via {@code RestClient} (Fase 5).
  */
 public interface RateioPort {
 

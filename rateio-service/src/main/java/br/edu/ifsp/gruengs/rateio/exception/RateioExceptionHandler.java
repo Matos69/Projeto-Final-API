@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 
+/**
+ * Traduz exceções de domínio e validação do {@code rateio-service} para respostas HTTP padronizadas (404, 409, 400).
+ */
 @RestControllerAdvice
 public class RateioExceptionHandler {
 

@@ -13,6 +13,12 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 
+/**
+ * Camada de serviço do contexto {@code rateio}.
+ * <p>
+ * Coordena transações locais ({@code @Transactional}), persistência no H2 {@code rateiodb}
+ * e a conversão DTO ↔ Entidade ({@link #toResponse}), delegando as invariantes à entidade {@link Rateio}.
+ */
 @Service
 public class RateioService {
 
@@ -51,6 +57,7 @@ public class RateioService {
         return toResponse(atualizado);
     }
 
+    /** Estorna todos os rateios da viagem de forma idempotente, ignorando os já estornados. */
     @Transactional
     public EstornoViagemResponseDTO estornarPorViagem(Long viagemId) {
         List<Rateio> rateios = rateioRepository.findByViagemId(viagemId);
@@ -88,6 +95,7 @@ public class RateioService {
         );
     }
 
+    /** Converte a entidade JPA {@link Rateio} no DTO público para nunca vazar o modelo de banco na API. */
     private RateioResponseDTO toResponse(Rateio rateio) {
         return new RateioResponseDTO(
                 rateio.getId(),

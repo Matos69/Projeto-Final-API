@@ -10,6 +10,10 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Teste automatizado de governança arquitetural: garante as fronteiras do Monólito Modular
+ * (ausência de imports internos de rateio em caronas, ausência de associações JPA cruzadas e remoção pós-extração).
+ */
 class FronteiraModularTest {
 
     @Test

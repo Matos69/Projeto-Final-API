@@ -10,6 +10,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.time.LocalDateTime;
 import java.util.Map;
 
+/**
+ * Intercepta falhas de comunicação HTTP da ACL com o {@code rateio-service},
+ * registrando o stacktrace completo no log do monólito e devolvendo HTTP 502 Bad Gateway.
+ */
 @RestControllerAdvice
 public class RateioAclExceptionHandler {
 

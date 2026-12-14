@@ -18,6 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * Camada de apresentação REST do microsserviço {@code rateio-service} (porta 8081).
+ * Expõe o contrato API-First usando exclusivamente DTOs validados e registra logs de rastreamento distribuído.
+ */
 @RestController
 @RequestMapping("/api/rateios")
 public class RateioController {

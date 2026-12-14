@@ -12,6 +12,12 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/**
+ * Entidade JPA do módulo {@code caronas}.
+ * <p>
+ * Segue a regra de desacoplamento entre Bounded Contexts: não possui associações JPA para outros
+ * módulos, armazenando apenas identificadores escalares ({@code viagemId}, {@code passageiroId}, {@code rateioId}).
+ */
 @Entity
 @Table(name = "reservas")
 public class Reserva {
@@ -51,9 +57,11 @@ public class Reserva {
     @Column(name = "atualizada_em", nullable = false)
     private LocalDateTime atualizadaEm;
 
+    /** Construtor exigido pelo JPA/Hibernate; utilize {@link #criar} no código de domínio. */
     protected Reserva() {
     }
 
+    /** Fábrica de domínio que inicializa uma reserva válida no estado {@link StatusReserva#CONFIRMADA}. */
     public static Reserva criar(
             Long viagemId,
             Long passageiroId,
@@ -74,12 +82,14 @@ public class Reserva {
         return reserva;
     }
 
+    /** Registra o ID escalar do rateio gerado e o valor da cota sem criar vínculo JPA externo. */
     public void vincularRateio(Long rateioId, BigDecimal valorCota) {
         this.rateioId = rateioId;
         this.valorCota = valorCota;
         this.atualizadaEm = LocalDateTime.now();
     }
 
+    /** Transita a reserva para {@link StatusReserva#CANCELADA} de forma idempotente. */
     public boolean cancelar() {
         if (this.status == StatusReserva.CANCELADA) {
             return false;

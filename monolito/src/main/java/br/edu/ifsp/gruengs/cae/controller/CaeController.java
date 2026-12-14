@@ -7,6 +7,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
+/**
+ * Endpoint dummy do Bounded Context {@code cae} (JSON fixo de indicadores institucionais, conforme Critério 3.1).
+ */
 @RestController
 @RequestMapping("/api/cae")
 public class CaeController {

@@ -23,6 +23,10 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+/**
+ * Teste unitário/cliente da ACL usando {@code @RestClientTest} e {@code MockRestServiceServer}
+ * para validar contratos HTTP e tolerância a campos desconhecidos sem subir o microsserviço real.
+ */
 @RestClientTest({RateioHttpClientAdapter.class, RateioAclTranslator.class})
 @TestPropertySource(properties = "rateio.service.url=http://localhost:8081")
 class RateioHttpClientAdapterAclTest {

@@ -28,6 +28,10 @@ public class RateioHttpClientAdapter implements RateioPort {
     private final RateioAclTranslator translator;
     private final String rateioServiceUrl;
 
+    /**
+     * Construtor com URL externalizada em {@code application.properties} ({@code rateio.service.url}),
+     * facilitando a migração futura para Server-Side Service Discovery (ex.: DNS Docker/Kubernetes).
+     */
     public RateioHttpClientAdapter(
             RestClient.Builder restClientBuilder,
             RateioAclTranslator translator,
@@ -43,6 +47,7 @@ public class RateioHttpClientAdapter implements RateioPort {
         log.info("[monolito-acl] Chamando POST {}/api/rateios/calcular para viagemId={} reservaId={}",
                 rateioServiceUrl, request.viagemId(), request.reservaId());
         try {
+            // Traduz DTO interno para payload externo e executa chamada síncrona HTTP POST
             ExternalCalcularRateioRequest externalRequest = translator.toExternalRequest(request);
             ExternalRateioResponse response = restClient.post()
                     .uri("/api/rateios/calcular")
@@ -52,6 +57,7 @@ public class RateioHttpClientAdapter implements RateioPort {
                     .body(ExternalRateioResponse.class);
             return translator.toDomainRateio(response);
         } catch (RestClientException ex) {
+            // Converte falhas de rede/HTTP em exceção de integração tratada pela ACL (HTTP 502)
             throw new RateioIntegracaoException("Erro ao calcular rateio no rateio-service: " + ex.getMessage(), ex);
         }
     }

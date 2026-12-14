@@ -17,6 +17,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Serviço de aplicação do módulo {@code caronas}.
+ * <p>
+ * Aplica Inversão de Dependência ao depender exclusivamente da interface pública {@link RateioPort},
+ * permanecendo intacto entre o Monólito Modular (Fase 4) e a extração para microsserviço (Fase 5).
+ */
 @Service
 public class CaronaService {
 
@@ -28,8 +34,14 @@ public class CaronaService {
         this.rateioPort = rateioPort;
     }
 
+    /**
+     * Persiste a reserva no H2 local e solicita o cálculo da cota ao contexto {@code rateio}.
+     * O {@code @Transactional} garante atomicidade local: caso a chamada remota falhe (RuntimeException),
+     * a inserção da reserva no H2 do monólito sofre rollback automático.
+     */
     @Transactional
     public ReservaResponseDTO criarReserva(CriarReservaRequestDTO request) {
+        // 1. Cria e persiste a reserva no banco local do monólito (H2 gruengs) para gerar o reservaId
         Reserva novaReserva = Reserva.criar(
                 request.viagemId(),
                 request.passageiroId(),
@@ -39,6 +51,7 @@ public class CaronaService {
         );
         Reserva reservaSalva = reservaRepository.save(novaReserva);
 
+        // 2. Delega o cálculo da cota exclusivamente via RateioPort (sem acoplamento ao adaptador HTTP)
         RateioResponseDTO rateioCalculado = rateioPort.calcularRateio(
                 new CalcularRateioRequestDTO(
                         reservaSalva.getViagemId(),
@@ -49,6 +62,7 @@ public class CaronaService {
                 )
         );
 
+        // 3. Vincula o identificador escalar e o valor da cota retornados e atualiza a reserva local
         reservaSalva.vincularRateio(rateioCalculado.id(), rateioCalculado.valorCota());
         reservaRepository.save(reservaSalva);
 
@@ -63,8 +77,10 @@ public class CaronaService {
         );
     }
 
+    /** Cancela as reservas ativas da viagem no monólito e aciona o estorno via {@link RateioPort}. */
     @Transactional
     public CancelamentoViagemResponseDTO cancelarViagem(Long viagemId, String motivo) {
+        // 1. Busca e cancela todas as reservas ativas da viagem no H2 local
         List<Reserva> reservas = reservaRepository.findByViagemId(viagemId);
         int reservasCanceladas = 0;
 
@@ -77,6 +93,7 @@ public class CaronaService {
             reservaRepository.saveAll(reservas);
         }
 
+        // 2. Solicita o estorno idempotente dos rateios associados à viagem
         EstornoViagemResponseDTO estorno = rateioPort.estornarPorViagem(viagemId);
         if (reservas.isEmpty() && estorno.quantidadeEstornada() == 0) {
             throw new CaronaNotFoundException("Nenhuma reserva ou rateio encontrado para a viagem " + viagemId);

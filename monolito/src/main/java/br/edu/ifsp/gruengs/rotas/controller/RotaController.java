@@ -8,6 +8,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Endpoint dummy do Bounded Context {@code rotas} (JSON fixo sem persistência, conforme Critério 3.1).
+ */
 @RestController
 @RequestMapping("/api/rotas")
 public class RotaController {
